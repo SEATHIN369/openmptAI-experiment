@@ -50,7 +50,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Local.ps1
 | 路径 | 用途 |
 | --- | --- |
 | `overlay/` | 在这里编辑、评审和提交宿主与模组改动。新增文件先用 Git 跟踪 |
-| `.build/OpenMPT-src/` | 自动生成的编译工作区。同步会覆盖同名定制文件，勿在此维护改动 |
+| `.build/OpenMPT-src/` | 自动生成的编译工作区。同步会覆盖同名定制文件。自首次记录清单后，移除或改名的定制文件会自动清理，覆盖过的上游文件恢复到固定版本。勿在此维护改动 |
 | `.build/OpenMPT-ROP-dev/run/OpenMPT.exe` | 便携开发版入口。ROP 与 AI-Debug 首次安装时默认关闭 |
 | `.build/OpenMPT-ROP-dev/` | MCP 客户端、会话代理、渲染器和配套编解码器 |
 
