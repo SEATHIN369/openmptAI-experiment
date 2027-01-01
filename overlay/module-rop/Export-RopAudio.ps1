@@ -7,7 +7,7 @@
     [string]$Renderer
 )
 $ErrorActionPreference = 'Stop'
-if (!$Renderer) { $Renderer = Join-Path $PSScriptRoot '..\..\OpenMPT-ROP-dev\RopRender.exe' }
+if (!$Renderer) { $Renderer = Join-Path (& "$PSScriptRoot\Resolve-Dev.ps1") 'RopRender.exe' }
 $module = Get-Item -LiteralPath $ModulePath
 if ($module.PSIsContainer) { throw '请提供已保存的工程文件' }
 $exe = (Resolve-Path -LiteralPath $Renderer).Path

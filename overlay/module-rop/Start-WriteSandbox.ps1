@@ -1,7 +1,7 @@
 ﻿# 仅为开发版的全新测试副本发放进程内权限。原件和其他工程保持只读。
 param([switch]$Hidden)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $run = "$dev\run"
 $exe = "$run\OpenMPT.exe"
 # 只切换本次进程中已载入指定副本的主窗口。超时或有模态窗口时保留现场。

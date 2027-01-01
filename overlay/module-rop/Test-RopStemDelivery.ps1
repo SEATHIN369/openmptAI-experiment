@@ -1,5 +1,5 @@
 ﻿$ErrorActionPreference = 'Stop'
-$dev=(Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev=(& "$PSScriptRoot\Resolve-Dev.ps1")
 $destination=Join-Path $dev ('stem-delivery-test-' + [guid]::NewGuid().ToString('N'))
 $subsetDestination=Join-Path $dev ('stem-delivery-subset-test-' + [guid]::NewGuid().ToString('N'))
 $mergedDestination=Join-Path $dev ('stem-delivery-merged-test-' + [guid]::NewGuid().ToString('N'))

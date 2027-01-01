@@ -1,7 +1,7 @@
 ﻿# 在独立目录生成一个受控退出的测试程序。无需用户工程、调试器或历史转储。
 param([Parameter(Mandatory=$true)][string]$HistoryPath)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $run = "$HistoryPath\crash-test\run"
 $folder = [IO.Directory]::CreateDirectory("$run\Mod\ai-debug").FullName
 $client = "$dev\RopClient.exe"

@@ -1,6 +1,6 @@
 ﻿param([ValidateSet('Fixture','Grid','Empty','Disabled','Safe','NoDebug','Multi','Edit','Preview','Write')][string]$Mode = 'Fixture')
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $run = "$dev\run"
 $src = "$dev\..\OpenMPT-src"
 $ini = "$run\Mod\rop\mod.ini"
@@ -96,11 +96,11 @@ public static class RopTestWindows {
     }
 }
 "@
-$manifest = Get-Content -LiteralPath "$src\module-rop\mod.ini" -Raw -Encoding UTF8
+$manifest = Get-Content -LiteralPath "$PSScriptRoot\mod.ini" -Raw -Encoding UTF8
 if ($Mode -ne 'Disabled') { $manifest = $manifest.Replace('Enabled=0','Enabled=1') }
 try {
 $manifest | Set-Content -LiteralPath $ini -Encoding UTF8
-$debugManifest = Get-Content -LiteralPath "$src\module-rop\debug\mod.ini" -Raw -Encoding UTF8
+$debugManifest = Get-Content -LiteralPath "$PSScriptRoot\debug\mod.ini" -Raw -Encoding UTF8
 if ($Mode -notin 'Disabled','NoDebug') { $debugManifest = $debugManifest.Replace('Enabled=0','Enabled=1') }
 $debugManifest | Set-Content -LiteralPath $debugIni -Encoding UTF8
 $flags = '/portable /nologo /noSysCheck /nodls /noplugs /noTests'
@@ -184,36 +184,36 @@ try {
         if ($mods.Count) { throw '安全模式仍加载了模组' }
     } elseif ($native.Count -ne 4) { throw '已有功能模组未全部加载' }
     if ($Mode -in 'Fixture','Empty','Grid','Preview') {
-        & "$src\module-rop\Test-Inspect.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Scenario $Mode
+        & "$PSScriptRoot\Test-Inspect.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Scenario $Mode
     }
     if ($Mode -eq 'Grid') {
         if ('AI-Debug.dll' -notin $mods -or 'RopServer.dll' -notin $mods) { throw '开发模组未加载' }
     } elseif ($Mode -in 'Fixture','Empty') {
         if ('AI-Debug.dll' -notin $mods) { throw '诊断 DLL 未加载' }
         if ('RopServer.dll' -notin $mods) { throw 'ROP 未加载' }
-        & "$src\module-rop\Smoke.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
+        & "$PSScriptRoot\Smoke.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
         $client = "$dev\RopClient.exe"
-        $cases = "$src\module-rop\cases\$Mode.json"
+        $cases = "$PSScriptRoot\cases\$Mode.json"
         & $client run $p.Id $cases
         if ($LASTEXITCODE) { throw '自动化脚本失败' }
         if ($Mode -eq 'Fixture') {
             & $client run $p.Id $cases overrun
             if ($LASTEXITCODE) { throw '重放越界请求失败' }
             if (Get-Command codex -ErrorAction SilentlyContinue) {
-                & "$src\module-rop\Start-RopCodex.ps1" -ProcessId $p.Id -Check
+                & "$PSScriptRoot\Start-RopCodex.ps1" -ProcessId $p.Id -Check
             }
             if (Get-Command qodercli -ErrorAction SilentlyContinue) {
-                & "$src\module-rop\Start-RopQoder.ps1" -ProcessId $p.Id -Check
+                & "$PSScriptRoot\Start-RopQoder.ps1" -ProcessId $p.Id -Check
             }
             [RopTestWindows]::Patterns($p.Id)
             Start-Sleep -Milliseconds 350
-            & "$src\module-rop\Test-Mcp.ps1" -Client $client -ProcessId $p.Id -Trace "$run\Mod\rop\rop-trace.jsonl"
-			& "$src\module-rop\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id
+            & "$PSScriptRoot\Test-Mcp.ps1" -Client $client -ProcessId $p.Id -Trace "$run\Mod\rop\rop-trace.jsonl"
+			& "$PSScriptRoot\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id
         }
     } elseif ($Mode -eq 'Preview') {
         $Client="$dev\RopClient.exe"
         $ProcessId=$p.Id
-        . "$src\module-rop\McpProbe.ps1"
+        . "$PSScriptRoot\McpProbe.ps1"
         $page=Invoke-McpProbe order_read
         if ($page.sequences -ne 2) { throw "双序列测试工程不符 $($page | ConvertTo-Json -Depth 5 -Compress)" }
         $request=@{pid=$p.Id;documentId=$page.documentId;revision=$page.revision;sequence=$page.sequence;pattern=0;changes=@(@{row=0;channel=0;from=0;to=61})}
@@ -233,14 +233,14 @@ try {
         "Edit PASS MPTM active $($page.sequence), locations [0,1] and [1,0], reject PC/PCS and note 121"
     } elseif ($Mode -eq 'Write') {
         & "$PSScriptRoot\Test-Write.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
-        & "$src\module-rop\Test-EditProtocol.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-EditProtocol.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'Edit') {
-        & "$src\module-rop\Test-Edit.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-Edit.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'Multi') {
-        & "$src\module-rop\Test-Multi.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-Multi.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'NoDebug') {
         if ('AI-Debug.dll' -in $mods) { throw '禁用后仍有诊断模块' }
-        & "$dev\RopClient.exe" run $p.Id "$src\module-rop\cases\no-debug.json"
+        & "$dev\RopClient.exe" run $p.Id "$PSScriptRoot\cases\no-debug.json"
         if ($LASTEXITCODE) { throw '禁用诊断模块后降级异常' }
     } else {
         if ('RopServer.dll' -in $mods -or 'AI-Debug.dll' -in $mods) { throw '禁用时仍加载 ROP' }

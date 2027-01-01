@@ -6,7 +6,7 @@ $locked = $false
 try {
 try { $locked = $gate.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
 if (!$locked) { throw '已有构建或回归正在运行' }
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $report = "$dev\回归报告.txt"
 $details = "$dev\automation.log"
 if (Get-Process -Name OpenMPT -ErrorAction SilentlyContinue | Where-Object Path -eq "$dev\run\OpenMPT.exe") {

@@ -1,6 +1,6 @@
 ﻿# 单独的便携副本连续启动两次。不会操作已有的开发版窗口。
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $entry = & codex mcp get openmpt_rop --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$entry.enabled -or $entry.transport.type -ne 'stdio' -or
     $entry.transport.args.Count -ne 2 -or $entry.transport.args[0] -ne 'mcp-dev' -or
