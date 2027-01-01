@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory=$true)][int]$ProcessId,
     [switch]$Empty,
-    [switch]$CheckFixture
+    [switch]$CheckFixture,
+    [string]$Client
 )
 $ErrorActionPreference = 'Stop'
 $pipeName = "OpenMPT.ROP.$ProcessId"
@@ -23,10 +24,15 @@ function Send-RopRequest([string]$Message, [switch]$Notification) {
     if (!$write.Wait(3000)) { throw '发送超时' }
     if ($Notification) { return }
     $buffer = [byte[]]::new(16384)
-    $read = $pipe.ReadAsync($buffer, 0, $buffer.Length)
-    if (!$read.Wait(3000)) { throw '读取超时' }
-    if (!$read.Result -or !$pipe.IsMessageComplete) { throw '响应不完整' }
-    $response = [Text.Encoding]::UTF8.GetString($buffer, 0, $read.Result) | ConvertFrom-Json
+    $data = [IO.MemoryStream]::new()
+    try {
+        do {
+            $read = $pipe.ReadAsync($buffer, 0, $buffer.Length)
+            if (!$read.Wait(3000) -or !$read.Result -or $data.Length + $read.Result -gt 1MB) { throw '响应超时、不完整或过大' }
+            $data.Write($buffer, 0, $read.Result)
+        } until ($pipe.IsMessageComplete)
+        $response = [Text.Encoding]::UTF8.GetString($data.ToArray()) | ConvertFrom-Json
+    } finally { $data.Dispose() }
     if ($response.jsonrpc -ne '2.0') { throw '响应版本异常' }
     return $response
 }
@@ -48,6 +54,28 @@ try {
     }
     foreach ($count in 0, 33) {
         Assert-RopError ('{"jsonrpc":"2.0","id":4,"method":"pattern.read","params":{"pattern":0,"row":0,"channel":0,"count":' + $count + '}}') -32602
+    }
+    if ($Empty -and $Client) {
+        # 跨多轮定时器排空超长消息，其尾部不能作为下一条请求执行。
+        Assert-RopError (' ' * 70000 + '{"jsonrpc":"2.0","id":99,"method":"rop.hello"}') -32600
+        $cursor = (Send-RopRequest '{"jsonrpc":"2.0","id":80,"method":"rop.logs"}').result.latest
+        # 聚合真实 inspect 参数错误，生成超过 20 KiB 的单条转义回复。
+        $field = '"\' * 800
+        $request = @{jsonrpc='2.0';id=91;method='project.inspect';params=@{$field=1}} | ConvertTo-Json -Compress
+        for ($i=0; $i -lt 8; $i++) { Assert-RopError $request -32602 }
+        $query = '{"jsonrpc":"2.0","id":92,"method":"rop.logs","params":{"after":' + $cursor + '}}'
+        $large = Send-RopRequest $query
+        if ($large.id -ne 92 -or $large.result.entries.Count -ne 8 -or
+            $large.result.entries[-1].error.data.unknown[0] -cne $field) { throw '同一管道的大回复不完整' }
+        if ((Send-RopRequest '{"jsonrpc":"2.0","id":93,"method":"rop.hello"}').id -ne 93) { throw '大回复后连接中断' }
+        $pipe.Dispose()
+        . "$PSScriptRoot\McpProbe.ps1"
+        $viaClient = Invoke-McpProbe rop_logs @{after=$cursor}
+        foreach ($i in 0..7) {
+            if ($viaClient.entries[$i].error.data.unknown[0] -cne $field) { throw "客户端丢失第 $i 项" }
+        }
+        'Large reply PASS'
+        $pipe = Open-RopPipe
     }
     $logCheck = Send-RopRequest '{"jsonrpc":"2.0","id":81,"method":"rop.logs"}'
     $cursor = $logCheck.result.latest

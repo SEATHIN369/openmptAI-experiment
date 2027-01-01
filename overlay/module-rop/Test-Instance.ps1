@@ -191,7 +191,7 @@ try {
     } elseif ($Mode -in 'Fixture','Empty') {
         if ('AI-Debug.dll' -notin $mods) { throw '诊断 DLL 未加载' }
         if ('RopServer.dll' -notin $mods) { throw 'ROP 未加载' }
-        & "$src\module-rop\Smoke.ps1" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
+        & "$src\module-rop\Smoke.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
         $client = "$dev\RopClient.exe"
         $cases = "$src\module-rop\cases\$Mode.json"
         & $client run $p.Id $cases
