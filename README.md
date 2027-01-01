@@ -10,7 +10,7 @@
 
 当前进度为 1G-7。已能在授权测试副本上预览修改、提交、回读，再用一次 MCP 调用导出新模块、渲染 WAV 并检查音频。原开发环境于 2026-12-30 通过构建和回归。
 
-2027-01-01 使用本地上游 Git 仓库的固定提交，分步验证了编译、重复构建和便携版组装。空窗口、关闭调试模组、仅启用 ROP 三种启动测试均通过。独立渲染器已用空白模块验证下列五种格式的导出。依赖固定测试工程的完整回归本次未重跑。
+2027-01-01 在 Windows 11 x64 上使用固定上游提交完成构建与完整回归。11 个宿主场景、主窗口重连、离线诊断、MIDI 时序、五种音频格式和七通道分轨均通过。测试进程的 PATH 中没有 Codex 和 Qoder，可选客户端检查已跳过。
 
 | 能力 | 当前范围 |
 | --- | --- |
@@ -35,7 +35,7 @@
 - 对应版本支持 Spectre 缓解的 x64/x86 C++、ATL 和 MFC 库（在“单个组件”中搜索 Spectre）
 - Windows SDK 10.0.28000.0
 
-已在 Windows 11 x64 上使用 MSVC 14.51.36231。脚本会查找装有 MFC 的工具集。Python 用于生成中文资源，构建无需安装 Python 第三方包、模型客户端、VST 或音色库。
+已在 Windows 11 x64 上使用 MSVC 14.51.36231。脚本会查找装有 MFC 的工具集。Python 用于生成中文资源和测试工程，构建无需安装 Python 第三方包、模型客户端、VST 或音色库。
 
 在 PowerShell 中运行以下命令。建议使用较短的本地路径。
 
@@ -75,4 +75,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Local.ps1 -Jobs 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.build\OpenMPT-src\module-rop\Test-Instance.ps1 -Mode Empty
 ```
 
-更多细节见[开发说明](overlay/module-rop/DEVELOPMENT.md)。完整回归使用固定测试工程，仓库不包含作品、私人图片、音源、插件或个人配置。上游代码遵循 [LICENSE](LICENSE)。第三方库的许可见固定版本源码，分发二进制前请逐项核对。
+协议回归直接使用本地标准输入输出和命名管道。默认不检查 Codex 或 Qoder，也无需模型账号和密钥。首次运行会用 [Python 标准库生成测试工程](overlay/module-rop/New-TestFixtures.py)，只补缺，保留已有的同名文件。
+
+```powershell
+# 运行协议、编辑、重连和诊断回归
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\overlay\module-rop\Test-All.ps1
+
+# 在已组装的开发副本上重建并运行完整回归，分轨检查需要 ffprobe.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.build\OpenMPT-src\module-rop\Build-Test.ps1
+```
+
+更多细节见[开发说明](overlay/module-rop/DEVELOPMENT.md)。仓库不包含作品、私人图片、音源、插件或个人配置。上游代码遵循 [LICENSE](LICENSE)。第三方库的许可见固定版本源码，分发二进制前请逐项核对。

@@ -101,6 +101,10 @@ try {
         $scoreExportCheck = & "$PSScriptRoot\..\module-scoreexport\Test-ScoreExport.ps1" -Module "$dev\run\Mod\score-export\ScoreExport.dll"
         $scoreExportCheck
         $scoreExportCheck | Add-Content $archive\score-export.log -Encoding UTF8
+        & python "$PSScriptRoot\..\module-scoreexport\Test-ScoreExport.py" "$dev\run\Mod\score-export\ScoreExport.dll" |
+            Tee-Object -Variable midiCheck
+        if ($LASTEXITCODE) { throw 'MIDI 导出时序测试失败' }
+        $midiCheck | Add-Content $archive\score-export.log -Encoding UTF8
         & "$PSScriptRoot\Test-All.ps1" -HistoryPath $archive
     } catch {
         $failure = $_

@@ -2,6 +2,7 @@
 $ErrorActionPreference = 'Stop'
 if (!$Renderer) { $Renderer = Join-Path (& "$PSScriptRoot\Resolve-Dev.ps1") 'RopRender.exe' }
 $dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
+& "$PSScriptRoot\Initialize-TestFixtures.ps1" -Directory $dev
 $output = Join-Path $dev 'rop-render-test.wav'
 $log = Join-Path $dev 'rop-render-test.jsonl'
 $cancelOutput = Join-Path $dev 'rop-render-cancel.wav'

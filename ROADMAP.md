@@ -8,13 +8,13 @@
 
 宿主和 ROP 已能独立运行。[构建和空窗口测试](README.md) 无需安装 AI 客户端。内置面板通过独立的 [RopSession](overlay/module-rop/RopSession.cpp) 读取编辑器状态、工程概览、备注和顺序信息，尚未接入模型推理。外部工具已能串联导出、渲染和音频检查。
 
-[主窗口测试](overlay/module-rop/Test-Main.ps1) 直接调用便携版的 RopClient。默认回归不读取个人客户端配置。需要检查已安装的 Codex 或 Qoder 时，可为 [Test-All.ps1](overlay/module-rop/Test-All.ps1) 指定 -CheckClients。报告中 PASS、FAIL、SKIP 分别表示通过、失败、未运行。
+[主窗口测试](overlay/module-rop/Test-Main.ps1) 直接调用便携版的 RopClient。默认回归不读取个人客户端配置。需要检查已安装的 Codex 或 Qoder 时，可为 [Test-All.ps1](overlay/module-rop/Test-All.ps1) 指定 `-CheckClients`。报告中 `PASS`、`FAIL`、`SKIP` 分别表示通过、失败、未运行。
 
 ## 第一阶段 · 让协议测试在干净环境中复现
 
 - [x] 让 `Test-Main.ps1` 默认直接调用开发副本的 `RopClient.exe mcp-dev <测试宿主绝对路径>`。保留断线、重启、重连和离线时间线检查。仅在测试副本临时启用所需模组，测试结束后恢复设置。
 - [x] 将客户端注册和启动检查改为显式选项，保留两个客户端启动脚本。默认回归不查找客户端命令或读取个人配置。报告分列核心协议和可选客户端的结果，区分通过、失败和未运行。
-- [ ] 用脚本生成包含备注、普通音符和共享主题的小型测试工程，让公开测试无需私人作品。原有固定工程留给[扩展回归](overlay/module-rop/DEVELOPMENT.md)。
+- [x] 用脚本生成包含备注、普通音符和共享主题的小型测试工程，让公开测试无需私人作品。详见[测试工程说明](overlay/module-rop/DEVELOPMENT.md#测试工程)。
 - [x] 在没有 AI 客户端、账号和密钥的环境中，通过标准输入输出验证 MCP 初始化、工具枚举和调用。再用 ROP 脚本核对同一文档的快照和修订号。
 
 ## 第二阶段 · 从面板发起只读分析

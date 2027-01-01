@@ -1,10 +1,11 @@
 ﻿$ErrorActionPreference = 'Stop'
 $dev=(& "$PSScriptRoot\Resolve-Dev.ps1")
+& "$PSScriptRoot\Initialize-TestFixtures.ps1" -Directory $dev
 $destination=Join-Path $dev ('stem-delivery-test-' + [guid]::NewGuid().ToString('N'))
 $subsetDestination=Join-Path $dev ('stem-delivery-subset-test-' + [guid]::NewGuid().ToString('N'))
 $mergedDestination=Join-Path $dev ('stem-delivery-merged-test-' + [guid]::NewGuid().ToString('N'))
 try {
-    $output=@(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Deliver-RopStems.ps1" -ModulePath (Join-Path $dev 'fixture.it') -Destination $destination -FormatsCsv 'wav,flac' -Renderer (Join-Path $dev 'RopRender-stem.exe') 2>&1)
+    $output=@(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Deliver-RopStems.ps1" -ModulePath (Join-Path $dev 'fixture.it') -Destination $destination -FormatsCsv 'wav,flac' -Renderer (Join-Path $dev 'RopRender.exe') 2>&1)
     if($LASTEXITCODE){throw ($output -join "`n")}
     $start=[Array]::FindIndex([string[]]$output,[Predicate[string]]{param($line)$line.TrimStart().StartsWith('{')})
     if($start -lt 0){throw ($output -join "`n")}
@@ -14,7 +15,7 @@ try {
     if($report.schema -ne 'rop.stems.v1' -or $report.files.Count -ne 14 -or $report.result.engine -ne 'libopenmpt'){throw '分轨清单不完整'}
     $lines=Get-Content $result.checksums -Encoding UTF8
     foreach($line in $lines){if($line -notmatch '^([0-9A-F]{64})  (.+)$'){throw '哈希格式错误'};$file=Join-Path $destination $Matches[2];if(!(Test-Path $file) -or (Get-FileHash $file).Hash -ne $Matches[1]){throw "哈希失败 $file"}}
-    $subsetOutput=@(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Deliver-RopStems.ps1" -ModulePath (Join-Path $dev 'fixture.it') -Destination $subsetDestination -FormatsCsv 'wav' -ChannelsCsv '1,3' -Renderer (Join-Path $dev 'RopRender-stem.exe') 2>&1)
+    $subsetOutput=@(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Deliver-RopStems.ps1" -ModulePath (Join-Path $dev 'fixture.it') -Destination $subsetDestination -FormatsCsv 'wav' -ChannelsCsv '1,3' -Renderer (Join-Path $dev 'RopRender.exe') 2>&1)
     if($LASTEXITCODE){throw ($subsetOutput -join "`n")}
     $subsetStart=[Array]::FindIndex([string[]]$subsetOutput,[Predicate[string]]{param($line)$line.TrimStart().StartsWith('{')})
     if($subsetStart -lt 0){throw ($subsetOutput -join "`n")}

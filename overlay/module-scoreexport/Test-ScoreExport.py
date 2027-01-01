@@ -94,4 +94,4 @@ class Score(unittest.TestCase):
 
 if __name__ == "__main__":
     dll = c.CDLL(str(Path(sys.argv.pop(1)).resolve()))
-    unittest.main()
+    unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout, verbosity=2))

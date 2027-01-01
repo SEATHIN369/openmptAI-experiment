@@ -28,7 +28,7 @@ $beforeText = [string]$beforePage.text
 $marker = "1G-5 中文快速写入 $([DateTime]::Now.ToString('HHmmssfff'))`n第二行：统一编辑入口"
 $preview = Invoke-McpProbe edit_preview @{target='message';pid=$ProcessId;documentId=$doc;revision=$revision;after=$marker}
 if ($preview.target -ne 'message' -or $preview.readOnly -ne $true -or
-    $preview.before -ne $beforeText -or $preview.after -ne $marker -or
+    (Normalize-LineEndings $preview.before) -cne (Normalize-LineEndings $beforeText) -or $preview.after -ne $marker -or
     $preview.previewId -notmatch '^[0-9a-f]{32}$') { throw '备注预览结果不完整' }
 
 $commit = Invoke-McpProbe edit_commit @{target='message';pid=$ProcessId;documentId=$doc;revision=$revision;previewId=$preview.previewId}
@@ -55,7 +55,8 @@ if ($noteCommit.target -ne 'pattern.notes' -or !$noteCommit.verified -or $noteCo
 $afterRegion = Invoke-McpProbe pattern_region @{documentId=$doc;revision=$noteCommit.revision;pattern=0;row=0;channel=0;count=1;width=1}
 Assert-Equal ([int]$afterRegion.columns[0][0].note) $newNote '主题音符回读内容不符'
 
-$exportPath = Join-Path $PSScriptRoot ("out\AI导出-{0}-{1}.it" -f $ProcessId,[guid]::NewGuid().ToString('N'))
+$dev = Split-Path -Parent $Client
+$exportPath = Join-Path $dev ("AI导出-{0}-{1}.it" -f $ProcessId,[guid]::NewGuid().ToString('N'))
 try {
     $export = Invoke-McpProbe edit_export @{pid=$ProcessId;documentId=$doc;revision=$noteCommit.revision;path=$exportPath}
     if ($export.path -ne $exportPath -or $export.bytes -le 4 -or !$export.activeDocumentModified -or !(Test-Path -LiteralPath $exportPath)) {
@@ -69,9 +70,8 @@ try {
     $afterExportState = Invoke-McpProbe editor_get
     Assert-Equal ([uint64]$afterExportState.active.revision) ([uint64]$noteCommit.revision) '导出后文档修订号变化'
 
-    $dev = Split-Path -Parent $Client
-    $workflowModulePath = Join-Path $PSScriptRoot ("out\AI工作流导出-{0}-{1}.it" -f $ProcessId,[guid]::NewGuid().ToString('N'))
-    $renderOutput = Join-Path $PSScriptRoot ("out\AI导出试听-{0}-{1}.wav" -f $ProcessId,[guid]::NewGuid().ToString('N'))
+    $workflowModulePath = Join-Path $dev ("AI工作流导出-{0}-{1}.it" -f $ProcessId,[guid]::NewGuid().ToString('N'))
+    $renderOutput = Join-Path $dev ("AI导出试听-{0}-{1}.wav" -f $ProcessId,[guid]::NewGuid().ToString('N'))
     $renderLog = "$renderOutput.rop-render.jsonl"
     try {
         $arguments = @{pid=$ProcessId;documentId=$doc;revision=$noteCommit.revision;path=$workflowModulePath;output=$renderOutput;samplerate=48000;channels=2;subsong=0;timeoutMs=120000}
