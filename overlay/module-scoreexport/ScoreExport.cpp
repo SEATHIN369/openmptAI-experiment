@@ -1,11 +1,11 @@
-/*
+﻿/*
  * ScoreExport.cpp
  * ---------------
  * Purpose: OpenMPT functional module: export the notes of one instrument in
  *          the current order list as a single-track Standard MIDI File, for
  *          engraving in MuseScore and similar tools.
  * Notes  : Row length and tempo are taken from the song (row duration and
- *          current BPM), so a row keeps its real note value; 480 PPQ, 4/4,
+ *          current BPM), so a row keeps its real note value; 480 PPQ,
  *          velocity 100. Built without MFC; all song data is read through
  *          MptModHostV3 callbacks.
  * Authors: OpenMPT Devs
@@ -129,16 +129,17 @@ bool IsCloseNote(uint32_t note)
 
 bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 {
-	// Unique patterns of the current order list, in play order.
+	// V3 回调直接返回 16 位主题编号，越界时另返回 0xFFFFFFFF。
 	std::vector<uint32_t> order;
 	const uint32_t orderCount = host->order_count(host->ctx);
 	for(uint32_t i = 0; i < orderCount; i++)
 	{
 		const uint32_t pat = host->order_at(host->ctx, i);
-		if(pat == kInvalidOrderEntry || host->pattern_rows(host->ctx, pat) == 0)
+		if(pat == kInvalidOrderEntry || pat == 0xFFFFu) // ---
+			break;
+		if(pat == 0xFFFEu || host->pattern_rows(host->ctx, pat) == 0) // +++
 			continue;
-		if(std::find(order.begin(), order.end(), pat) == order.end())
-			order.push_back(pat);
+		order.push_back(pat);
 	}
 	if(order.empty())
 	{
@@ -185,6 +186,7 @@ bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 				}
 				if(note < MPTMOD_CELL_NOTE_MIN || note > MPTMOD_CELL_NOTE_MAX)
 					continue;
+				closeNote(chn);
 				if(runningInstrument[chn] != instrument)
 					continue;
 
@@ -192,7 +194,6 @@ bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 				if(keyValue > 127)
 					keyValue = 127;
 				const uint8_t key = static_cast<uint8_t>(keyValue);
-				closeNote(chn);
 				events.push_back(MidiEvent{tick, 0x90, key, kVelocity, false});
 				lastKey[chn] = key;
 				noteOpen[chn] = true;
@@ -204,11 +205,9 @@ bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 			}
 			tick += grid.ticksPerRow;
 		}
-		for(uint32_t chn = 0; chn < numChannels; chn++)
-		{
-			closeNote(chn);
-		}
 	}
+	for(uint32_t chn = 0; chn < numChannels; chn++)
+		closeNote(chn);
 
 	if(events.empty())
 	{
@@ -235,9 +234,6 @@ bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 		static_cast<uint8_t>((grid.microsecondsPerQuarter >> 8) & 0xFF),
 		static_cast<uint8_t>(grid.microsecondsPerQuarter & 0xFF)};
 	track.append(reinterpret_cast<const char *>(tempo), sizeof(tempo));
-	PutVarInt(track, 0);
-	const uint8_t timesig[] = {0xFF, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08};
-	track.append(reinterpret_cast<const char *>(timesig), sizeof(timesig));
 
 	uint64_t lastTick = 0;
 	for(const MidiEvent &ev : events)
@@ -253,7 +249,13 @@ bool ExportInstrument(const MptModHostV3 *host, uint32_t instrument)
 		const uint8_t msg[] = {ev.status, ev.data1, ev.data2};
 		track.append(reinterpret_cast<const char *>(msg), sizeof(msg));
 	}
-	PutVarInt(track, 0);
+	// 保留最后一个音符之后的休止行。
+	if(tick - lastTick > kMaxMidiDelta)
+	{
+		Report(host, L"主题末尾休止时间超出 MIDI 格式限制。");
+		return false;
+	}
+	PutVarInt(track, static_cast<uint32_t>(tick - lastTick));
 	const uint8_t endOfTrack[] = {0xFF, 0x2F, 0x00};
 	track.append(reinterpret_cast<const char *>(endOfTrack), sizeof(endOfTrack));
 	if(track.size() > (std::numeric_limits<uint32_t>::max)())
