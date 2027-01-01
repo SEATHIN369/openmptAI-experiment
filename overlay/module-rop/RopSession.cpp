@@ -1,4 +1,4 @@
-#include <windows.h>
+#include "RopPipe.h"
 #include <objbase.h>
 #include <nlohmann/json.hpp>
 #include <chrono>
@@ -63,28 +63,6 @@ bool IsRunning(const Session &session, DWORD *exitCode = nullptr)
 	return false;
 }
 
-void Transfer(HANDLE pipe, bool write, void *data, DWORD length)
-{
-	Handle event(CreateEventW(nullptr, TRUE, FALSE, nullptr));
-	if(!event.value)
-		throw std::runtime_error("unable to create pipe event");
-	OVERLAPPED operation{};
-	operation.hEvent = event.value;
-	DWORD bytes = 0;
-	BOOL ok = write ? WriteFile(pipe, data, length, &bytes, &operation) : ReadFile(pipe, data, length, &bytes, &operation);
-	if(!ok && GetLastError() == ERROR_IO_PENDING)
-	{
-		if(WaitForSingleObject(event.value, 3000) != WAIT_OBJECT_0)
-		{
-			CancelIoEx(pipe, &operation);
-			GetOverlappedResult(pipe, &operation, &bytes, TRUE);
-			throw std::runtime_error("ROP request timed out");
-		}
-		ok = GetOverlappedResult(pipe, &operation, &bytes, FALSE);
-	}
-	if(!ok || !bytes || (write && bytes != length))
-		throw std::runtime_error("ROP pipe transfer failed");
-}
 
 Json CallRop(Session &session, const std::string &method, const Json &params)
 {
@@ -113,28 +91,9 @@ Json CallRop(Session &session, const std::string &method, const Json &params)
 	if(!GetNamedPipeServerProcessId(raw, &serverPid) || serverPid != session.targetPid ||
 		!SetNamedPipeHandleState(raw, &mode, nullptr, nullptr))
 		throw std::runtime_error("ROP pipe identity check failed");
-	Transfer(raw, true, const_cast<char *>(payload.data()), static_cast<DWORD>(payload.size()));
-	std::vector<char> buffer(65536);
-	DWORD bytes = 0;
-	// Transfer uses a fixed output length, while the message pipe returns its actual size.
 	Handle event(CreateEventW(nullptr, TRUE, FALSE, nullptr));
-	if(!event.value)
-		throw std::runtime_error("unable to create response event");
-	OVERLAPPED operation{};
-	operation.hEvent = event.value;
-	BOOL ok = ReadFile(raw, buffer.data(), static_cast<DWORD>(buffer.size()), &bytes, &operation);
-	if(!ok && GetLastError() == ERROR_IO_PENDING)
-	{
-		if(WaitForSingleObject(event.value, 3000) != WAIT_OBJECT_0)
-		{
-			CancelIoEx(raw, &operation);
-			throw std::runtime_error("ROP response timed out");
-		}
-		ok = GetOverlappedResult(raw, &operation, &bytes, FALSE);
-	}
-	if(!ok || !bytes)
-		throw std::runtime_error("ROP response transfer failed");
-	const auto response = Json::parse(buffer.data(), buffer.data() + bytes, nullptr, false);
+	const auto reply = rop::pipe::Transfer(raw, event.value, payload);
+	const auto response = Json::parse(reply, nullptr, false);
 	if(!response.is_object() || response.value("jsonrpc", "") != "2.0" || response.value("id", 0ULL) != id)
 		throw std::runtime_error("invalid ROP response");
 	return response;

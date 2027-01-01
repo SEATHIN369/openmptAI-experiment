@@ -1,6 +1,7 @@
-﻿param([ValidateSet('Fixture','Grid','Empty','Disabled','Safe','NoDebug','Multi','Edit','Preview','Write')][string]$Mode = 'Fixture')
+﻿param([ValidateSet('Fixture','Grid','Empty','Disabled','Safe','NoDebug','Multi','Edit','Preview','Shared','Write')][string]$Mode = 'Fixture',[switch]$CheckClients)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
+if ($Mode -in 'Fixture','Grid','Edit','Write','Multi','Shared') { & "$PSScriptRoot\Initialize-TestFixtures.ps1" -Directory $dev }
 $run = "$dev\run"
 $src = "$dev\..\OpenMPT-src"
 $ini = "$run\Mod\rop\mod.ini"
@@ -96,11 +97,11 @@ public static class RopTestWindows {
     }
 }
 "@
-$manifest = Get-Content -LiteralPath "$src\module-rop\mod.ini" -Raw -Encoding UTF8
+$manifest = Get-Content -LiteralPath "$PSScriptRoot\mod.ini" -Raw -Encoding UTF8
 if ($Mode -ne 'Disabled') { $manifest = $manifest.Replace('Enabled=0','Enabled=1') }
 try {
 $manifest | Set-Content -LiteralPath $ini -Encoding UTF8
-$debugManifest = Get-Content -LiteralPath "$src\module-rop\debug\mod.ini" -Raw -Encoding UTF8
+$debugManifest = Get-Content -LiteralPath "$PSScriptRoot\debug\mod.ini" -Raw -Encoding UTF8
 if ($Mode -notin 'Disabled','NoDebug') { $debugManifest = $debugManifest.Replace('Enabled=0','Enabled=1') }
 $debugManifest | Set-Content -LiteralPath $debugIni -Encoding UTF8
 $flags = '/portable /nologo /noSysCheck /nodls /noplugs /noTests'
@@ -125,10 +126,11 @@ if ($Mode -in 'Edit','Write') {
     $copyHash = (Get-FileHash -LiteralPath $copy).Hash
     $flags += ' "' + $copy + '"'
 }
-if ($Mode -eq 'Preview') {
+if ($Mode -in 'Preview','Shared') {
     # 源码自带的 MPTM 有两个序列，第二个序列引用主题 1，其中包含插件控制格。
     $copy = Join-Path $dev ("preview-" + [guid]::NewGuid().ToString('N') + '.mptm')
-    [IO.File]::Copy("$src\test\test.mptm",$copy)
+    $source = if ($Mode -eq 'Shared') { "$dev\shared.mptm" } else { "$src\test\test.mptm" }
+    [IO.File]::Copy($source,$copy)
     $copyHash = (Get-FileHash -LiteralPath $copy).Hash
     $flags += ' "' + $copy + '"'
 }
@@ -147,7 +149,7 @@ $serial = $p.StartTime.ToFileTimeUtc()
 "Testing $Mode PID $($p.Id)"
 try {
     # 冷启动时主窗口先显示 OpenMPT，标题附加版本号后才可检查模组或关闭窗口。
-    $titleFile = if ($Mode -eq 'Grid') { 'test-grid.it' } elseif ($Mode -eq 'Fixture') { 'fixture.it' } elseif ($Mode -in 'Edit','Multi','Preview','Write') { [IO.Path]::GetFileName($copy) } else { '' }
+    $titleFile = if ($Mode -eq 'Grid') { 'test-grid.it' } elseif ($Mode -eq 'Fixture') { 'fixture.it' } elseif ($Mode -in 'Edit','Multi','Preview','Shared','Write') { [IO.Path]::GetFileName($copy) } else { '' }
     if ($titleFile) { $titleFile="[$titleFile]" }
     $titleName = $titleFile.Trim('[',']')
     $deadline=[DateTime]::UtcNow.AddSeconds(20)
@@ -184,63 +186,82 @@ try {
         if ($mods.Count) { throw '安全模式仍加载了模组' }
     } elseif ($native.Count -ne 4) { throw '已有功能模组未全部加载' }
     if ($Mode -in 'Fixture','Empty','Grid','Preview') {
-        & "$src\module-rop\Test-Inspect.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Scenario $Mode
+        & "$PSScriptRoot\Test-Inspect.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Scenario $Mode
     }
     if ($Mode -eq 'Grid') {
         if ('AI-Debug.dll' -notin $mods -or 'RopServer.dll' -notin $mods) { throw '开发模组未加载' }
     } elseif ($Mode -in 'Fixture','Empty') {
         if ('AI-Debug.dll' -notin $mods) { throw '诊断 DLL 未加载' }
         if ('RopServer.dll' -notin $mods) { throw 'ROP 未加载' }
-        & "$src\module-rop\Smoke.ps1" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
+        & "$PSScriptRoot\Smoke.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id -Empty:($Mode -eq 'Empty') -CheckFixture:($Mode -eq 'Fixture')
         $client = "$dev\RopClient.exe"
-        $cases = "$src\module-rop\cases\$Mode.json"
+        $cases = "$PSScriptRoot\cases\$Mode.json"
         & $client run $p.Id $cases
         if ($LASTEXITCODE) { throw '自动化脚本失败' }
         if ($Mode -eq 'Fixture') {
             & $client run $p.Id $cases overrun
             if ($LASTEXITCODE) { throw '重放越界请求失败' }
-            if (Get-Command codex -ErrorAction SilentlyContinue) {
-                & "$src\module-rop\Start-RopCodex.ps1" -ProcessId $p.Id -Check
-            }
-            if (Get-Command qodercli -ErrorAction SilentlyContinue) {
-                & "$src\module-rop\Start-RopQoder.ps1" -ProcessId $p.Id -Check
-            }
             [RopTestWindows]::Patterns($p.Id)
             Start-Sleep -Milliseconds 350
-            & "$src\module-rop\Test-Mcp.ps1" -Client $client -ProcessId $p.Id -Trace "$run\Mod\rop\rop-trace.jsonl"
-			& "$src\module-rop\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id
+            & "$PSScriptRoot\Test-Mcp.ps1" -Client $client -ProcessId $p.Id -Trace "$run\Mod\rop\rop-trace.jsonl"
+            & "$PSScriptRoot\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id -Session "$dev\RopSession.exe"
+            $clientFailed = $false
+            foreach ($adapter in 'Codex','Qoder') {
+                $command = if ($adapter -eq 'Codex') { 'codex' } else { 'qodercli' }
+                if (!$CheckClients -or !(Get-Command $command -ErrorAction SilentlyContinue)) {
+                    "Client $adapter SKIP"
+                    continue
+                }
+                try {
+                    & "$PSScriptRoot\Start-Rop$adapter.ps1" -ProcessId $p.Id -Check
+                    "Client $adapter PASS"
+                } catch {
+                    "Client $adapter FAIL $_"
+                    $clientFailed = $true
+                }
+            }
+            if ($clientFailed) { throw '可选客户端检查失败' }
         }
-    } elseif ($Mode -eq 'Preview') {
+    } elseif ($Mode -in 'Preview','Shared') {
         $Client="$dev\RopClient.exe"
         $ProcessId=$p.Id
-        . "$src\module-rop\McpProbe.ps1"
+        . "$PSScriptRoot\McpProbe.ps1"
         $page=Invoke-McpProbe order_read
         if ($page.sequences -ne 2) { throw "双序列测试工程不符 $($page | ConvertTo-Json -Depth 5 -Compress)" }
         $request=@{pid=$p.Id;documentId=$page.documentId;revision=$page.revision;sequence=$page.sequence;pattern=0;changes=@(@{row=0;channel=0;from=0;to=61})}
-        $other=Invoke-McpProbe pattern_preview $request
-        if ($other.references -ne 1 -or $other.locations[0].sequence -ne 0 -or $other.locations[0].order -ne 1) { throw '首序列定位异常' }
-        $request.pattern=1
-        $request.changes=@(@{row=0;channel=1;from=1;to=120})
-        $plan=Invoke-McpProbe pattern_preview $request
-        if ($plan.references -ne 1 -or $plan.locations[0].sequence -ne 1 -or $plan.locations[0].order -ne 0 -or
-            $plan.diff[0].after.note -ne 120) { throw '跨序列定位异常' }
-        foreach ($row in 0,1) {
-            $request.changes=@(@{row=$row;channel=0;from=0;to=61})
+        if ($Mode -eq 'Shared') {
+            $plan=Invoke-McpProbe pattern_preview $request
+            if (!$plan.readOnly -or !$plan.shared -or $plan.references -ne 2 -or
+                ($plan.locations.sequence -join ',') -ne '0,1' -or ($plan.locations.order -join ',') -ne '0,1') {
+                throw '跨序列共享主题引用异常'
+            }
+            'Edit PASS shared pattern 0 at [0,0] and [1,1]'
+        } else {
+            $other=Invoke-McpProbe pattern_preview $request
+            if ($other.references -ne 1 -or $other.locations[0].sequence -ne 0 -or $other.locations[0].order -ne 1) { throw '首序列定位异常' }
+            $request.pattern=1
+            $request.changes=@(@{row=0;channel=1;from=1;to=120})
+            $plan=Invoke-McpProbe pattern_preview $request
+            if ($plan.references -ne 1 -or $plan.locations[0].sequence -ne 1 -or $plan.locations[0].order -ne 0 -or
+                $plan.diff[0].after.note -ne 120) { throw '跨序列定位异常' }
+            foreach ($row in 0,1) {
+                $request.changes=@(@{row=$row;channel=0;from=0;to=61})
+                $null=Invoke-McpProbe pattern_preview $request -32602
+            }
+            $request.changes=@(@{row=0;channel=1;from=1;to=121})
             $null=Invoke-McpProbe pattern_preview $request -32602
+            "Edit PASS MPTM active $($page.sequence), locations [0,1] and [1,0], reject PC/PCS and note 121"
         }
-        $request.changes=@(@{row=0;channel=1;from=1;to=121})
-        $null=Invoke-McpProbe pattern_preview $request -32602
-        "Edit PASS MPTM active $($page.sequence), locations [0,1] and [1,0], reject PC/PCS and note 121"
     } elseif ($Mode -eq 'Write') {
         & "$PSScriptRoot\Test-Write.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
-        & "$src\module-rop\Test-EditProtocol.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-EditProtocol.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'Edit') {
-        & "$src\module-rop\Test-Edit.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-Edit.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'Multi') {
-        & "$src\module-rop\Test-Multi.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
+        & "$PSScriptRoot\Test-Multi.ps1" -Client "$dev\RopClient.exe" -ProcessId $p.Id
     } elseif ($Mode -eq 'NoDebug') {
         if ('AI-Debug.dll' -in $mods) { throw '禁用后仍有诊断模块' }
-        & "$dev\RopClient.exe" run $p.Id "$src\module-rop\cases\no-debug.json"
+        & "$dev\RopClient.exe" run $p.Id "$PSScriptRoot\cases\no-debug.json"
         if ($LASTEXITCODE) { throw '禁用诊断模块后降级异常' }
     } else {
         if ('RopServer.dll' -in $mods -or 'AI-Debug.dll' -in $mods) { throw '禁用时仍加载 ROP' }
@@ -265,7 +286,7 @@ try {
 } finally {
     [IO.File]::WriteAllBytes($ini,$originalIni)
     [IO.File]::WriteAllBytes($debugIni,$originalDebug)
-    if ($Mode -in 'Edit','Preview','Write' -and $copyHash -and $p -and $p.HasExited) {
+    if ($Mode -in 'Edit','Preview','Shared','Write' -and $copyHash -and $p -and $p.HasExited) {
         if ((Get-FileHash -LiteralPath $copy).Hash -ne $copyHash) { throw "测试中意外写盘，保留 $copy" }
         Remove-Item -LiteralPath $copy
     }
@@ -275,10 +296,10 @@ try {
     }
 }
 if ($p.ExitCode -ne 0) { throw '退出码异常' }
-if ($Mode -in 'Fixture','Grid','Empty','NoDebug','Multi','Edit','Preview','Write') {
+if ($Mode -in 'Fixture','Grid','Empty','NoDebug','Multi','Edit','Preview','Shared','Write') {
     if (($events -join ',') -ne "$($p.Id) init,$($p.Id) shutdown") { throw '初始化和关闭次数异常' }
 } elseif ($events.Count) { throw '意外启动了 ROP' }
-if ($Mode -in 'Fixture','Grid','Empty','Multi','Edit','Preview','Write') {
+if ($Mode -in 'Fixture','Grid','Empty','Multi','Edit','Preview','Shared','Write') {
     $file = "$run\Mod\ai-debug\exit-log.jsonl"
     for ($retry=0; $retry -lt 30; $retry++) {
         $observed = @(foreach ($path in "$file.1",$file) {

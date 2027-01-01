@@ -9,7 +9,7 @@
     [string]$Renderer
 )
 $ErrorActionPreference = 'Stop'
-if (!$Renderer) { $Renderer = Join-Path $PSScriptRoot '..\..\OpenMPT-ROP-dev\RopRender.exe' }
+if (!$Renderer) { $Renderer = Join-Path (& "$PSScriptRoot\Resolve-Dev.ps1") 'RopRender.exe' }
 if ($FormatsCsv) { $Formats = @($FormatsCsv -split '[,; ]+' | Where-Object { $_ }) }
 foreach ($format in $Formats) { if ($format -notin @('wav','flac','mp3','ogg','opus')) { throw "不支持格式 $format" } }
 $module = Get-Item -LiteralPath $ModulePath

@@ -1,6 +1,6 @@
 ﻿# 用可控退出码的独立子进程检验监测器与长连接，不干预任何使用中的 OpenMPT。
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $folder = [IO.Directory]::CreateDirectory("$dev\watch-test").FullName
 Copy-Item -LiteralPath "$dev\run\Mod\ai-debug\RopWatch.exe" -Destination $folder
 $sample = Start-Process powershell.exe -ArgumentList '-NoProfile -Command "Start-Sleep -Seconds 3; exit 23"' -WindowStyle Hidden -PassThru

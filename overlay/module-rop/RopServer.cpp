@@ -1,4 +1,4 @@
-#include <windows.h>
+#include "RopPipe.h"
 #include <objbase.h>
 #pragma comment(lib, "ole32.lib")
 #include <nlohmann/json.hpp>
@@ -59,6 +59,8 @@ HMODULE instance = nullptr;
 HWND window = nullptr;
 HANDLE pipeHandle = INVALID_HANDLE_VALUE;
 bool connected = false;
+bool draining = false;
+std::string pendingReply;
 ULONGLONG lastActivity = 0;
 
 void Log(const char *event)
@@ -202,7 +204,7 @@ HANDLE CreateLocalPipe()
 	swprintf_s(name, L"\\\\.\\pipe\\OpenMPT.ROP.%lu", GetCurrentProcessId());
 	return CreateNamedPipeW(name, PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
 		PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
-		1, 16384, requestLimit, 0, &security);
+		1, rop::pipe::replyLimit, requestLimit, 0, &security);
 }
 
 Json Error(const Json &id, int code, const char *message)
@@ -1139,6 +1141,30 @@ void Disconnect()
 {
 	DisconnectNamedPipe(pipeHandle);
 	connected = false;
+	draining = false;
+	pendingReply.clear();
+}
+
+// 消息模式的非阻塞写在空间不足时写入零字节。下次定时器重试整条消息，
+// 禁止把剩余字节另写为一条新消息。
+void WriteReply()
+{
+	DWORD written = 0;
+	const BOOL ok = WriteFile(pipeHandle, pendingReply.data(), static_cast<DWORD>(pendingReply.size()), &written, nullptr);
+	const DWORD error = ok ? ERROR_SUCCESS : GetLastError();
+	if(ok && written == pendingReply.size())
+	{
+		pendingReply.clear();
+		return;
+	}
+	if(!written && (ok || error == ERROR_PIPE_BUSY || error == ERROR_NOT_ENOUGH_QUOTA || error == ERROR_NO_SYSTEM_RESOURCES))
+	{
+		if(GetTickCount64() - lastActivity < 3000)
+			return;
+		Trace("write_timeout", nullptr, nullptr, 0, ERROR_TIMEOUT);
+	} else
+		Trace("write_failed", nullptr, nullptr, 0, error ? error : ERROR_WRITE_FAULT);
+	Disconnect();
 }
 
 // 仅在界面线程处理，每次定时消息最多执行一个请求，管道读写均不等待。
@@ -1158,11 +1184,34 @@ void Poll()
 		connected = true;
 		lastActivity = GetTickCount64();
 	}
+	if(!pendingReply.empty())
+	{
+		WriteReply();
+		return;
+	}
 	char buffer[requestLimit];
 	DWORD bytes = 0;
-	if(!ReadFile(pipeHandle, buffer, sizeof(buffer), &bytes, nullptr))
+	// 超限只排空当前消息。限制每轮工作量，避免占住界面线程。
+	for(unsigned part = 0; ; ++part)
 	{
+		if(draining && GetTickCount64() - lastActivity >= 3000)
+		{
+			Trace("drain_timeout", nullptr, nullptr, 0, ERROR_TIMEOUT);
+			Disconnect();
+			return;
+		}
+		if(part == 16)
+			return;
+		if(ReadFile(pipeHandle, buffer, sizeof(buffer), &bytes, nullptr))
+			break;
 		const DWORD error = GetLastError();
+		if(error == ERROR_MORE_DATA)
+		{
+			if(!draining)
+				lastActivity = GetTickCount64();
+			draining = true;
+			continue;
+		}
 		if(error == ERROR_PIPE_LISTENING)
 			connected = false;
 		else if(error != ERROR_NO_DATA || GetTickCount64() - lastActivity > 5000)
@@ -1171,6 +1220,15 @@ void Poll()
 				Trace(error == ERROR_NO_DATA ? "idle" : "read_failed", nullptr, nullptr, 0, error);
 			Disconnect();
 		}
+		return;
+	}
+	if(draining)
+	{
+		draining = false;
+		Trace("request_too_large", nullptr, nullptr, 0, ERROR_MORE_DATA);
+		pendingReply = Error(nullptr, -32600, "Request exceeds 4096 bytes").dump();
+		lastActivity = GetTickCount64();
+		WriteReply();
 		return;
 	}
 	lastActivity = GetTickCount64();
@@ -1183,14 +1241,14 @@ void Poll()
 		Trace(response.is_null() ? "notification" : "request", &req, &response, elapsed);
 	if(response.is_null())
 		return;
-	const auto reply = response.dump();
-	DWORD written = 0;
-	const BOOL ok = WriteFile(pipeHandle, reply.data(), static_cast<DWORD>(reply.size()), &written, nullptr);
-	if(!ok || written != reply.size())
+	pendingReply = response.dump();
+	if(pendingReply.size() > rop::pipe::replyLimit)
 	{
-		Trace("write_failed", nullptr, nullptr, 0, ok ? ERROR_WRITE_FAULT : GetLastError());
-		Disconnect();
+		Trace("reply_too_large", nullptr, nullptr, 0, ERROR_BUFFER_OVERFLOW);
+		pendingReply = Error(response.at("id"), -32004, "Reply exceeds 1 MiB").dump();
 	}
+	lastActivity = GetTickCount64();
+	WriteReply();
 }
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -1230,6 +1288,8 @@ void CloseServer()
 		pipeHandle = INVALID_HANDLE_VALUE;
 	}
 	connected = false;
+	draining = false;
+	pendingReply.clear();
 	host = nullptr;
 	extended = nullptr;
 	orderHost = nullptr;

@@ -1,7 +1,7 @@
 ﻿# 同一份配置用作本次 CLI 会话的 MCP 配置，并通过项目配置解析器验证。
 param([int]$ProcessId, [switch]$Check)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $client = (Resolve-Path "$dev\RopClient.exe").Path.Replace('\','/')
 $instances = @(Get-Process -Name OpenMPT -ErrorAction SilentlyContinue | Where-Object {
     $_.Path -eq "$dev\run\OpenMPT.exe" -and (!$ProcessId -or $_.Id -eq $ProcessId)

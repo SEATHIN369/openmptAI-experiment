@@ -1,7 +1,7 @@
 ﻿# 人工构造的事件只放在隔离目录，用于验证缺口、筛选和排序，不让宿主重现历史崩溃。
 param([Parameter(Mandatory=$true)][string]$HistoryPath,[string]$Client)
 $ErrorActionPreference = 'Stop'
-if (!$Client) { $Client = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev\RopClient.exe").Path }
+if (!$Client) { $Client = Join-Path (& "$PSScriptRoot\Resolve-Dev.ps1") 'RopClient.exe' }
 $run = "$HistoryPath\timeline-test\run"
 $folder = [IO.Directory]::CreateDirectory("$run\Mod\ai-debug").FullName
 $file = "$folder\timeline.jsonl"

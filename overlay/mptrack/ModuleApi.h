@@ -73,8 +73,6 @@ typedef struct MptModHostV1
 	int32_t (*write_note)(void *ctx, int32_t instrument);
 	// Optional diagnostic sink; the host passes NULL. Callers must test for NULL.
 	void (*log)(void *ctx, const wchar_t *text);
-	// 可选事务回滚。created_instrument 非零时表示回滚本次新增音色。
-	// 字段追加在结构末尾以兼容 size 版本检测。成功时返回非零。
 } MptModHostV1;
 
 typedef struct MptModDragEvent
@@ -92,7 +90,8 @@ typedef struct MptModDragEvent
 	uint32_t bank;				// Library index of the dragged item.
 	uint32_t param;				// Library-specific preset parameter (see DRAGONDROP::dropParam).
 	const MptModHostV1 *host;	// Host services for this event; NULL if not available.
-	// 可选事务回滚回调。放在事件末尾以保持宿主扩展表原有偏移。
+	// 可选事务回滚。created_instrument 非零时表示回滚本次新增音色。
+	// 字段追加在结构末尾以兼容 size 版本检测。成功时返回非零。
 	int32_t (*rollback_instrument)(void *ctx, uint32_t instrument, int32_t created_instrument);
 } MptModDragEvent;
 

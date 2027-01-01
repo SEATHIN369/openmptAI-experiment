@@ -1,5 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
+& "$PSScriptRoot\Initialize-TestFixtures.ps1" -Directory $dev
 $destination = Join-Path $dev ('delivery-test-' + [guid]::NewGuid().ToString('N'))
 $module = Join-Path $dev 'fixture.it'
 try {

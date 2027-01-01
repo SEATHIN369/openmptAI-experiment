@@ -1,7 +1,7 @@
 ﻿# 仅给此会话添加本地工具。使用固定进程号，避免切换到其他实例。
 param([int]$ProcessId, [switch]$Check)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $client = (Resolve-Path "$dev\RopClient.exe").Path.Replace('\','/')
 $instances = @(Get-Process -Name OpenMPT -ErrorAction SilentlyContinue | Where-Object {
     $_.Path -eq "$dev\run\OpenMPT.exe" -and (!$ProcessId -or $_.Id -eq $ProcessId)

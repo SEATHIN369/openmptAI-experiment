@@ -1,6 +1,7 @@
 ﻿param([string]$Renderer)
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
+& "$PSScriptRoot\Initialize-TestFixtures.ps1" -Directory $dev
 if (!$Renderer) { $Renderer = Join-Path $dev 'RopRender.exe' }
 $rendererPath = (Resolve-Path $Renderer).Path
 $destination = Join-Path $dev ('stem-regression-' + [guid]::NewGuid().ToString('N'))

@@ -1,4 +1,4 @@
-﻿#include <windows.h>
+﻿#include "RopPipe.h"
 #include <nlohmann/json.hpp>
 #include <cwchar>
 #include <filesystem>
@@ -81,29 +81,6 @@ DWORD Discover()
 	return ParsePid(matches.front());
 }
 
-DWORD Transfer(HANDLE pipe, bool write, void *data, DWORD length)
-{
-	Handle event(CreateEventW(nullptr, TRUE, FALSE, nullptr));
-	if(!event.value)
-		throw std::runtime_error("无法创建管道事件");
-	OVERLAPPED op{};
-	op.hEvent = event.value;
-	DWORD bytes = 0;
-	BOOL ok = write ? WriteFile(pipe, data, length, &bytes, &op) : ReadFile(pipe, data, length, &bytes, &op);
-	if(!ok && GetLastError() == ERROR_IO_PENDING)
-	{
-		if(WaitForSingleObject(event.value, 3000) != WAIT_OBJECT_0)
-		{
-			CancelIoEx(pipe, &op);
-			GetOverlappedResult(pipe, &op, &bytes, TRUE);
-			throw std::runtime_error("ROP 响应超时");
-		}
-		ok = GetOverlappedResult(pipe, &op, &bytes, FALSE);
-	}
-	if(!ok || !bytes || (write && length != bytes))
-		throw std::runtime_error("ROP 通信中断或报文不完整");
-	return bytes;
-}
 
 DWORD target = 0;
 Handle boundProcess(nullptr);
@@ -333,10 +310,9 @@ Json Call(const std::string &method, const Json &params)
 	ULONG server = 0;
 	if(!GetNamedPipeServerProcessId(raw, &server) || server != target || !SetNamedPipeHandleState(raw, &mode, nullptr, nullptr))
 		throw std::runtime_error("服务进程或管道模式不匹配");
-	Transfer(raw, true, payload.data(), static_cast<DWORD>(payload.size()));
-	char buffer[16384];
-	const auto bytes = Transfer(raw, false, buffer, sizeof(buffer));
-	auto response = Json::parse(buffer, buffer + bytes);
+	Handle event(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+	const auto reply = rop::pipe::Transfer(raw, event.value, payload);
+	const auto response = Json::parse(reply, nullptr, false);
 	if(!response.is_object() || response.at("jsonrpc") != "2.0" || response.at("id") != id
 		|| response.contains("error") == response.contains("result"))
 		throw std::runtime_error("响应结构或请求编号不匹配");

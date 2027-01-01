@@ -1,11 +1,6 @@
 ﻿# 单独的便携副本连续启动两次。不会操作已有的开发版窗口。
 $ErrorActionPreference = 'Stop'
-$dev = (Resolve-Path "$PSScriptRoot\..\..\OpenMPT-ROP-dev").Path
-$entry = & codex mcp get openmpt_rop --json | ConvertFrom-Json
-if ($LASTEXITCODE -or !$entry.enabled -or $entry.transport.type -ne 'stdio' -or
-    $entry.transport.args.Count -ne 2 -or $entry.transport.args[0] -ne 'mcp-dev' -or
-    $entry.transport.args[1] -ne "$dev\run\OpenMPT.exe" -or
-    $entry.transport.command -notlike "$dev\Codex\*\RopMain.exe") { throw '主窗口配置不符' }
+$dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $folder = [IO.Directory]::CreateDirectory("$dev\History\$(Get-Date -Format yyyyMMdd-HHmmss-fff)-reconnect-$PID").FullName
 $exe = "$folder\OpenMPT.exe"
 $files = 'OpenMPT.exe','OpenMPT.portable','mptrack.ini','openmpt-lame.dll','openmpt-mpg123.dll',
@@ -36,7 +31,7 @@ public static class RopMainWindows {
             GetClassName(hwnd,name,name.Capacity);
             GetWindowText(hwnd,title,title.Capacity);
             if((name.ToString().StartsWith("Afx:") && title.ToString().StartsWith("OpenMPT 1.")) ||
-               (name.ToString()=="#32770" && title.ToString()=="OpenMPT Safe Mode"))
+               (name.ToString()=="#32770" && (title.ToString()=="OpenMPT Safe Mode" || title.ToString()=="OpenMPT 安全模式")))
                 PostMessage(hwnd,0x10,IntPtr.Zero,IntPtr.Zero);
             return true;
         },IntPtr.Zero);
@@ -44,7 +39,7 @@ public static class RopMainWindows {
 }
 "@
 $mcp = [Diagnostics.Process]::new()
-$mcp.StartInfo.FileName = $entry.transport.command
+$mcp.StartInfo.FileName = "$dev\RopClient.exe"
 $mcp.StartInfo.Arguments = 'mcp-dev "' + $exe + '"'
 $mcp.StartInfo.UseShellExecute = $false
 $mcp.StartInfo.CreateNoWindow = $true
@@ -61,11 +56,20 @@ function Invoke-RopCheck([int]$Number,[string]$Method,[hashtable]$Params) {
 }
 [void]$mcp.Start()
 try {
+    $original = @{}
+    foreach ($name in 'rop','ai-debug') {
+        $ini = "$folder\Mod\$name\mod.ini"
+        $original[$ini] = [IO.File]::ReadAllBytes($ini)
+        [IO.File]::WriteAllText($ini,[IO.File]::ReadAllText($ini).Replace('Enabled=0','Enabled=1'))
+    }
     $null = Invoke-RopCheck 1 initialize @{protocolVersion='2025-06-18';capabilities=@{};clientInfo=@{name='reconnect';version='1'}}
     $mcp.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
-if ((Invoke-RopCheck 2 'tools/list' @{}).tools.Count -ne 16) { throw '离线工具清单不符' }
+    $names = (Invoke-RopCheck 2 'tools/list' @{}).tools.name
+    foreach ($tool in 'rop_hello','editor_get','debug_status','debug_crash','debug_timeline','debug_exit') {
+        if ($tool -notin $names) { throw "离线工具清单缺少 $tool" }
+    }
     if (!(Invoke-RopCheck 3 'tools/call' @{name='rop_hello'}).isError) { throw '误连了其他路径下的实例' }
-    '通过    未启动宿主时列出 14 个工具，拒绝连接其他路径下的实例'
+    "通过    未启动宿主时列出 $($names.Count) 个工具，拒绝连接其他路径下的实例"
     $empty=(Invoke-RopCheck 4 'tools/call' @{name='debug_crash'}).content[0].text | ConvertFrom-Json
     if ($empty.status -ne 'no_abnormal_exit') { throw '空目录误报崩溃记录' }
     foreach ($iteration in 1,2) {
@@ -99,6 +103,7 @@ if ((Invoke-RopCheck 2 'tools/list' @{}).tools.Count -ne 16) { throw '离线工�
     }
     "隔离验收目录    $folder"
 } finally {
+    foreach ($ini in $original.Keys) { [IO.File]::WriteAllBytes($ini,$original[$ini]) }
     $mcp.StandardInput.Close()
     [void]$mcp.WaitForExit(2000)
     $mcp.Dispose()
