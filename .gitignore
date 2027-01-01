@@ -3,6 +3,7 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/ROADMAP.md
 !/Build-Local.ps1
 !/overlay/
 **/History/
