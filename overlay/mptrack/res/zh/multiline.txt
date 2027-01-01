@@ -1,0 +1,97 @@
+\nModule\nuntitled\nMusic Modules (*.mod;*.s3m;*.it;*.xm)\n.mod\nModplugTracker.Document\nMusic Module	\n模块\n无标题\n音乐模块 (*.mod;*.s3m;*.it;*.xm)\n.mod\nModplugTracker.Document\n音乐模块
+Display Channel Manager window\nChannel Manager	显示通道管理器窗口\n通道管理器
+Report a bug!\nReport a bug!	报告错误\n报告错误
+Create a new document\nNew	新建文档\n新建
+Open an existing document\nOpen	打开已有文档\n打开
+Close the active document\nClose	关闭当前文档\n关闭
+Save the active document\nSave	保存当前文档\n保存
+Save the active document with a new name\nSave As	以新名称保存当前文档\n另存为
+About OpenMPT\nAbout	关于 OpenMPT\n关于
+Exit OpenMPT\nExit	退出 OpenMPT\n退出
+Opens Help\nHelp Topics	打开帮助\n帮助主题
+List Help topics\nHelp Topics	列出帮助主题\n帮助主题
+Display instructions about how to use help\nHelp	显示有关如何使用帮助的说明\n帮助
+Display help for buttons, menus and windows\nHelp	显示按钮、菜单和窗口的帮助\n帮助
+Display help for current task or command\nHelp	显示当前任务或命令的帮助\n帮助
+Switch to the next window pane\nNext Pane	切换到下一个窗格\n下一窗格
+Switch back to the previous window pane\nPrevious Pane	切换回上一个窗格\n上一窗格
+Open another window for the active song\nNew Window	为当前歌曲打开另一个窗口\n新建窗口
+Arrange icons at the bottom of the window\nArrange Icons	在窗口底部排列图标\n排列图标
+Arrange windows so they overlap\nCascade Windows	让窗口相互重叠排列\n层叠窗口
+Arrange windows as non-overlapping tiles\nTile Windows	以互不重叠的方式平铺窗口\n平铺窗口
+Split the active window into panes\nSplit	将当前窗口拆分为多个窗格\n拆分
+Erase the selection\nErase	删除所选内容\n清除
+Erase everything\nErase All	删除全部内容\n全部清除
+Copy the selection and put it on the Clipboard\nCopy	复制所选内容并放入剪贴板\n复制
+Cut the selection and put it on the Clipboard\nCut	剪切所选内容并放入剪贴板\n剪切
+Find the specified text\nFind	查找指定文本\n查找
+Insert Clipboard contents\nPaste	插入剪贴板内容\n粘贴
+Mix Clipboard contents\nPaste	混合剪贴板内容\n粘贴
+Repeat the last action\nRepeat	重复上一个操作\n重复
+Replace specific text with different text\nReplace	用其他文本替换指定文本\n替换
+Select the entire document\nSelect All	选择整个文档\n全选
+Undo the last action\nUndo	撤销上一个操作\n撤销
+Redo the previously undone action\nRedo	重做上次撤销的操作\n重做
+Show or hide the main toolbar\nToggle ToolBar	显示或隐藏主工具栏\n切换工具栏
+Show or hide the status bar\nToggle StatusBar	显示或隐藏状态栏\n切换状态栏
+Create a new ProTracker (MOD) music module\nNew MOD	新建 ProTracker (MOD) 音乐模块\n新建 MOD
+Create a new FastTracker II (XM) music module\nNew XM	新建 FastTracker II (XM) 音乐模块\n新建 XM
+Create a new Scream Tracker (S3M) music module\nNew S3M	新建 Scream Tracker (S3M) 音乐模块\n新建 S3M
+Create a new Impulse Tracker (IT) music module\nNew IT	新建 Impulse Tracker (IT) 音乐模块\n新建 IT
+Resume playing, or play the song from the selected position\nPlay	继续播放，或从所选位置开始播放\n播放
+Play the song from the beginning\nPlay from start	从头播放歌曲\n从头播放
+Stop Playing\nStop	停止播放\n停止
+Pause\nPause	暂停\n暂停
+Configure the audio device, keyboard layout, colors etc...\nSetup	配置音频设备、键盘布局、颜色等...\n设置
+Cleanup everything in the song (patterns, instruments and samples)\nCleanup Song	清理歌曲中的所有内容（模式、乐器和采样）\n清理歌曲
+Continue search\nFind Next	继续搜索\n查找下一个
+Change the current instrument for entering notes\nActive Instrument	更改输入音符时使用的当前乐器\n当前乐器
+Load sample from disk\nImport sample	从磁盘加载采样\n导入采样
+Save the current sample to disk\nSave sample	将当前采样保存到磁盘\n保存采样
+Normalize the current sample (full scale)\nNormalize (hold shift to normalize all samples)	标准化当前采样（满量程）\n标准化（按住 Shift 标准化所有采样）
+Amplify selection\nAmplify	放大所选内容\n放大
+Resample the entire sample or current selection\nResample	重采样整个采样或当前选区\n重采样
+Reverse selection\nReverse	反转所选内容\n反转
+Changes the current zoom value\nZoom	更改当前缩放值\n缩放
+Play the curent pattern from the current position\nPlay Pattern	从当前位置播放当前模式\n播放模式
+Play the current pattern from the beginning\nReplay Pattern	从头播放当前模式\n重播模式
+Stop playing\nStop	停止播放\n停止
+Enables the recording of notes\nRecord	启用音符录制\n录制
+Play a middle C using the current sample\nPlay sample	使用当前采样播放中央 C\n播放采样
+Create a new pattern\nInsert Pattern	新建模式\n插入模式
+Shrink selection\nDownsample	缩小所选内容\n降采样
+Invert phase\nInvert phase	反转相位\n反转相位
+Signed/Unsigned conversion\nSigned/Unsigned conversion	有符号/无符号转换\n有符号/无符号转换
+Create a new instrument\nNew instrument (hold shift to duplicate)	新建乐器\n新建乐器（按住 Shift 复制）
+Import instrument\nImport instrument	导入乐器\n导入乐器
+Save the current instrument to disk\nSave instrument	将当前乐器保存到磁盘\n保存乐器
+Play the current instrument\nPlay instrument	播放当前乐器\n播放乐器
+Remove DC Offset\nRemove DC Offset and normalize (hold shift to process all samples)	移除直流偏移\n移除直流偏移并标准化（按住 Shift 处理所有采样）
+Refresh the display\nRefresh	刷新显示\n刷新
+Play current row\nPlay Row	播放当前行\n播放行
+Rearrange all patterns so that they are sorted in the order list\nRearrange Patterns	重新排列所有模式，使其按顺序列表中的顺序排序\n重排模式
+Reset attributes to defaults (useful for creating sample packs)\nCompo Cleanup	将属性重置为默认值（适合制作采样包）\n作品清理
+Toggle overflow paste\nToggle overflow paste	切换溢出粘贴\n切换溢出粘贴
+Insert a pattern in the order list\nInsert Pattern	在顺序列表中插入模式\n插入模式
+Remove a pattern from the order list\nRemove Pattern	从顺序列表中移除模式\n移除模式
+Record from an external MIDI keyboard\nMIDI Record	从外接 MIDI 键盘录制\nMIDI 录制
+Pattern Properties\nPattern Properties	模式属性\n模式属性
+Show or hide channel VU-Meters\nVU-Meters	显示或隐藏通道 VU 表\nVU 表
+Chord Editor\nChord Editor	和弦编辑器\n和弦编辑器
+Zxx Macros\nZxx Macros	Zxx 宏\nZxx 宏
+Expand pattern\nExpand Pattern	扩展模式\n扩展模式
+Shrink Pattern\nShrink Pattern	收缩模式\n收缩模式
+Displays the help index\nHelp Index	显示帮助索引\n帮助索引
+Toggle visibility of pattern columns\nToggle visibility of pattern columns	切换模式列的可见性\n切换模式列的可见性
+Go to row, channel, pattern...\nGo to row	转到行、通道、模式...\n转到行
+Stop all plugin and sample voices\nStop all hanging plugin and sample voices	停止所有插件和采样发声\n停止所有挂起的插件和采样发声
+Save the active document as template module\nSave as Template	将当前文档保存为模板模块\n保存为模板
+A new OpenMPT version is available. Click the icon for details and installation.\nA new update is available.	有新的 OpenMPT 版本可用。点击图标查看详情并安装。\n有可用更新。
+Crossfade Loop Points\nCrossfade between loop start and loop end to create seamless sample loops.	交叉淡化循环点\n在循环起点和循环终点之间交叉淡化，以生成无缝的采样循环。
+Change Stereo Separation\nChange Stereo Separation / Stereo Width of the sample	更改立体声分离度\n更改采样的立体声分离度 / 立体声宽度
+Create a new sample\nNew Sample	新建采样\n新建采样
+Silence Sample\nSilence	静音采样\n静音
+Delete everything except the current selection\nTrim Sample	删除除当前选区之外的所有内容\n裁剪采样
+Displays the channel plugins in channel headers\nShow Plugins	在通道标题中显示通道插件\n显示插件
+Open a template document\nOpen template document	打开模板文档\n打开模板文档
+Sample Tuner\nTune the sample to a given note.	采样调音器\n将采样调到指定音符。

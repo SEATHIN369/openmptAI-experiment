@@ -1,0 +1,9 @@
+[
+  {"case":"hello","method":"rop.hello","expect":{"/result/readOnly":true,"/result/version":"0.1"}},
+  {"case":"song","method":"song.get","expect":{"/result/channels":7,"/result/patternSlots":4,"/result/samples":28}},
+  {"case":"orders","method":"order.read","expect":{"/result/total":4,"/result/sequence":0,"/result/sequences":1,"/result/entries/0/pattern":0,"/result/entries/1/pattern":1,"/result/entries/2/pattern":2,"/result/entries/3/pattern":3,"/result/entries/0/references":1,"/result/next":null}},
+  {"case":"first-cell","method":"pattern.read","params":{"pattern":0,"row":0,"channel":0,"count":2},"expect":{"/result/patternRows":64,"/result/cells/0/note":61,"/result/cells/0/instr":1,"/result/cells/0/vol":51,"/result/cells/1/note":0}},
+  {"case":"overrun","method":"pattern.read","params":{"pattern":0,"row":63,"channel":0,"count":32},"expect":{"/error/code":-32602}},
+  {"case":"last-row","method":"pattern.read","params":{"pattern":0,"row":63,"channel":0,"count":1},"expect":{"/result/row":63,"/result/patternRows":64}},
+  {"case":"log-health","method":"rop.logs","expect":{"/result/fileError":0}}
+]

@@ -1,0 +1,5 @@
+[
+  {"case":"debug-disabled","method":"debug.status","expect":{"/error/code":-32002}},
+  {"case":"rop-still-available","method":"rop.hello","expect":{"/result/readOnly":true}},
+  {"case":"editor-still-available","method":"editor.get","expect":{"/result/total":0}}
+]

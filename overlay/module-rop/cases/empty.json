@@ -1,0 +1,10 @@
+[
+  {"case":"hello","method":"rop.hello","expect":{"/result/readOnly":true}},
+  {"case":"diagnose-empty","method":"debug.status","expect":{"/result/documents":0,"/result/active":false,"/result/modules/loaded":6}},
+  {"case":"empty-editor","method":"editor.get","expect":{"/result/total":0,"/result/active":null,"/result/grid":null}},
+  {"case":"no-preview","method":"pattern.preview","params":{"pid":1,"documentId":1,"revision":0,"sequence":0,"pattern":0,"changes":[{"row":0,"channel":0,"from":0,"to":61}]},"expect":{"/error/code":-32001}},
+  {"case":"no-orders","method":"order.read","expect":{"/error/code":-32001}},
+  {"case":"no-song","method":"song.get","expect":{"/error/code":-32001}},
+  {"case":"no-pattern","method":"pattern.read","params":{"pattern":0,"row":0,"channel":0},"expect":{"/error/code":-32001}},
+  {"case":"log-health","method":"rop.logs","expect":{"/result/fileError":0}}
+]

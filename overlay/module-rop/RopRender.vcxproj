@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals"><ProjectGuid>{A4EFD09B-2C4A-4D0B-B0E2-000000000001}</ProjectGuid><RootNamespace>RopRender</RootNamespace><WindowsTargetPlatformVersion>10.0.28000.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><PlatformToolset>v145</PlatformToolset><CharacterSet>Unicode</CharacterSet></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup><OutDir>$(MSBuildProjectDirectory)\out\$(Platform)\$(Configuration)\</OutDir><IntDir>$(MSBuildProjectDirectory)\out\obj\render\$(Platform)\$(Configuration)\</IntDir><TargetName>RopRender</TargetName></PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>..\include\nlohmann-json\include;..\include\flac\include;..\include\ogg\include;..\include\vorbis\include;..\include\opus\include;..\include\opusenc\include;..\include\lame\include;..\libopenmpt;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>FLAC__NO_DLL;NDEBUG;_WINDOWS;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link><SubSystem>Console</SubSystem><LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration></Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="RopRender.cpp" />
+    <ClCompile Include="RopFlac.cpp" />
+    <ClCompile Include="RopAudio.cpp" />
+    <ClInclude Include="RopAudio.h" />
+    <ClCompile Include="RopStem.cpp" />
+    <ClInclude Include="RopStem.h" />
+    <ProjectReference Include="..\build\vs2026win11\libopenmpt.vcxproj">
+      <Project>{9C5101EF-3E20-4558-809B-277FDD50E878}</Project>
+    </ProjectReference>
+    <ClInclude Include="RopFlac.h" />
+    <ProjectReference Include="..\build\vs2026win11\ext\opus.vcxproj">
+      <Project>{9A2D9099-E1A2-4287-B845-E3598AD24D70}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\build\vs2026win11\ext\opusenc.vcxproj">
+      <Project>{290BBF89-2572-4291-9D9C-FF021D4FD313}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\build\vs2026win11\ext\vorbis.vcxproj">
+      <Project>{B544DCB7-16E5-41BC-B51B-7EAD8CFDFA05}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\build\vs2026win11\ext\flac.vcxproj">
+      <Project>{E599F5AA-F9A3-46CC-8DB0-C8DEFCEB90C5}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\build\vs2026win11\ext\ogg.vcxproj">
+      <Project>{D8D5E11C-F959-49EF-B741-B3F6DE52DED8}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
