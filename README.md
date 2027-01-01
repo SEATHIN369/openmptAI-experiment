@@ -1,10 +1,12 @@
 # openmptAI试验
 
-基于 OpenMPT 的 Windows 私有协作项目。宿主通过原生 DLL 和本机命名管道提供 ROP 接口，自动化脚本与 MCP 客户端共用同一套工程校验。中文界面把 Pattern 称为“主题”。
+基于 OpenMPT 的 Windows 开源协作项目。宿主通过原生 DLL 和本机命名管道提供 ROP 接口，自动化脚本与 MCP 客户端共用同一套工程校验。中文界面把 Pattern 称为“主题”。
 
 ## 开发现状（2027-01-01）
 
-当前进度为 1G-7。已能在授权测试副本上预览修改、提交、回读，再用一次 MCP 调用导出新模块、渲染 WAV 并检查音频。原开发环境于 2026-12-30 通过构建和回归。完整回归依赖单独准备的运行环境与固定测试工程。
+当前进度为 1G-7。已能在授权测试副本上预览修改、提交、回读，再用一次 MCP 调用导出新模块、渲染 WAV 并检查音频。原开发环境于 2026-12-30 通过构建和回归。
+
+2027-01-01 使用本地上游 Git 仓库的固定提交，分步验证了编译、重复构建和便携版组装。空窗口、关闭调试模组、仅启用 ROP 三种启动测试均通过。独立渲染器已用空白模块验证下列五种格式的导出。依赖固定测试工程的完整回归本次未重跑。
 
 | 能力 | 当前范围 |
 | --- | --- |
@@ -16,35 +18,53 @@
 
 尚未实现原位保存、播放控制、完整的乐器与效果列编辑、增建主题及顺序编排。面板尚未内置模型作曲服务。音频检查用于发现削波、静音等技术问题，旋律与编排仍需试听。
 
-## 还原和构建
+## Windows 本地构建
 
-本仓库只维护定制文件。`overlay/` 按上游目录排列，包含宿主改动、简体中文资源源文件、ROP、跨实例拖放、主题拖放、收藏夹、乐谱导出及相关构建测试脚本。上游基线为 [OpenMPT 8ec17a9c](https://github.com/OpenMPT/OpenMPT/commit/8ec17a9c2084ac43720fec0f5c973cb7a9ab3b53)。上游代码遵循 [LICENSE](LICENSE)，第三方依赖各自的许可见上游源码。音色库、插件、作品和运行包均需自行准备。
+安装 Git for Windows、Python 3（`python.exe` 加入 PATH）和 Visual Studio 2026 或 Build Tools。在 Visual Studio Installer 中选择“使用 C++ 的桌面开发”，并检查以下组件。
 
-在 Windows 11 的新工作目录中使用 PowerShell。下面的复制操作只用于刚检出的干净源码树。日常修改应同步回本仓库对应的 `overlay/` 文件后再提交。
+- MSBuild 和 MSVC v145 x64/x86 工具集
+- 与所选工具集版本匹配的 x64/x86 MFC
+- 对应版本支持 Spectre 缓解的 x64/x86 C++、ATL 和 MFC 库（在“单个组件”中搜索 Spectre）
+- Windows SDK 10.0.28000.0
+
+已在 Windows 11 x64 上使用 MSVC 14.51.36231。脚本会查找装有 MFC 的工具集。Python 用于生成中文资源，构建无需安装 Python 第三方包、模型客户端、VST 或音色库。
+
+在 PowerShell 中运行以下命令。建议使用较短的本地路径。
 
 ```powershell
 git clone https://github.com/SEATHIN369/openmptAI-experiment.git
-git clone --no-checkout https://github.com/OpenMPT/OpenMPT.git OpenMPT-src
-if ($LASTEXITCODE) { throw '上游克隆失败，请使用空目录' }
-git -C OpenMPT-src checkout --detach 8ec17a9c2084ac43720fec0f5c973cb7a9ab3b53
-if ($LASTEXITCODE) { throw '无法检出指定版本' }
-Copy-Item -Path .\openmptAI-experiment\overlay\* -Destination .\OpenMPT-src -Recurse -Force -ErrorAction Stop
-Set-Location .\OpenMPT-src
-python .\mptrack\res\make_zh_rc.py --variant=magic
-if ($LASTEXITCODE) { throw '资源生成失败' }
+Set-Location openmptAI-experiment
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Local.ps1
 ```
 
-使用 VS 2026、MSVC v145、MFC、Windows SDK 10.0.28000.0 和 Python 3。Python 仅用于生成中文资源。下列命令中第一项适合独立验证客户端，完整构建还需要先编译宿主的上游依赖。
+首次构建从 [OpenMPT 固定提交](https://github.com/OpenMPT/OpenMPT/commit/8ec17a9c2084ac43720fec0f5c973cb7a9ab3b53) 获取上游源码和库，应用定制文件，生成简体中文资源，再编译宿主、原生模组、调试工具、libopenmpt、openmpt123 和独立渲染器。上游项目引用负责构建音频设备库及编解码器。无需运行上游安装包制作脚本。
+
+| 路径 | 用途 |
+| --- | --- |
+| `overlay/` | 在这里编辑、评审和提交宿主与模组改动。新增文件先用 Git 跟踪 |
+| `.build/OpenMPT-src/` | 自动生成的编译工作区。同步会覆盖同名定制文件，勿在此维护改动 |
+| `.build/OpenMPT-ROP-dev/run/OpenMPT.exe` | 便携开发版入口。ROP 与 AI-Debug 首次安装时默认关闭 |
+| `.build/OpenMPT-ROP-dev/` | MCP 客户端、会话代理、渲染器和配套编解码器 |
+
+重复运行同一命令可增量编译，先退出该副本。组装脚本保留已有的便携配置和模组开关。若网络较慢且本地已有包含指定提交的上游 Git 仓库，可以用 `-Upstream ..\OpenMPT-src` 完成首次准备。脚本只读取已提交的上游版本。
 
 ```powershell
-$ms = 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe'
-$opts = @('/p:Configuration=Release','/p:Platform=x64','/p:VCToolsVersion=14.51.36231')
-& $ms .\module-rop\RopClient.vcxproj @opts
-if ($LASTEXITCODE) { throw '客户端构建失败' }
-$env:_CL_ = '/std:c++23preview /MP5'
-& $ms .\build\vs2026win11\OpenMPT.vcxproj @opts /p:MptVariant=magic /p:MptVariantSuffix=-rop /m:2
-if ($LASTEXITCODE) { throw '宿主及依赖构建失败' }
-.\module-rop\Build.ps1 -MSBuild $ms -Toolset 14.51.36231
+# 只检查编译环境，不下载源码
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\overlay\module-rop\Build.ps1 -CheckOnly
+
+# 只准备编译工作区
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Local.ps1 -PrepareOnly
+
+# 降低并行编译数量，必要时显式指定已安装的工具集版本
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-Local.ps1 -Jobs 2 -Toolset 14.51.36231
 ```
 
-在单独的开发终端执行，按本机安装位置和工具集版本调整参数。构建输出位于各模块的 `out/x64/Release` 和宿主的 `bin/release/vs2026-win11-static/amd64-rop`。启动、授权及回归前提见 [开发说明](overlay/module-rop/DEVELOPMENT.md)。
+## 验证与许可
+
+关闭开发副本后，可用以下命令验证空窗口启动、模组加载、只读请求、时间线与退出监测。它会临时启用开发副本的两个调试模组，无需私人测试工程。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\.build\OpenMPT-src\module-rop\Test-Instance.ps1 -Mode Empty
+```
+
+更多细节见[开发说明](overlay/module-rop/DEVELOPMENT.md)。完整回归使用固定测试工程，仓库不包含作品、私人图片、音源、插件或个人配置。上游代码遵循 [LICENSE](LICENSE)。第三方库的许可见固定版本源码，分发二进制前请逐项核对。

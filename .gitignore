@@ -3,6 +3,7 @@
 !/.gitignore
 !/LICENSE
 !/README.md
+!/Build-Local.ps1
 !/overlay/
 **/History/
 **/bin/
@@ -45,6 +46,15 @@
 *.opus
 *.mp3
 *.vst3
+# 本机图像与字体只在本地使用
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.gif
+*.ttf
+*.otf
 *.ini
 !overlay/module-rop/mod.ini
 !overlay/module-rop/debug/mod.ini

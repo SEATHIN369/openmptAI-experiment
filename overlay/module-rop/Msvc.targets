@@ -1,0 +1,9 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- MSVC 14.51 仍用预览开关。只修改请求 C++23 的编译项，保留 C17 和模组的 C++17。 -->
+  <ItemDefinitionGroup Condition="'$(VCToolsVersion)' != '' and $([MSBuild]::VersionLessThan('$(VCToolsVersion)', '14.52'))">
+    <ClCompile>
+      <AdditionalOptions Condition="'%(ClCompile.LanguageStandard)' == 'stdcpp23'">/std:c++23preview %(ClCompile.AdditionalOptions)</AdditionalOptions>
+      <LanguageStandard Condition="'%(ClCompile.LanguageStandard)' == 'stdcpp23'">Default</LanguageStandard>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>
