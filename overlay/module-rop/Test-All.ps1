@@ -1,5 +1,5 @@
 ﻿# 每个场景在独立的 PowerShell 进程中执行，隔离窗口辅助类和测试状态。
-param([string]$HistoryPath)
+param([string]$HistoryPath,[switch]$CheckClients)
 $ErrorActionPreference = 'Stop'
 $gate = [Threading.Mutex]::new($false,'Local\OpenMPT-ROP-dev-test')
 $locked = $false
@@ -25,9 +25,14 @@ try {
 foreach ($mode in $names.Keys) {
     try {
         $ErrorActionPreference = 'Continue'
-        $output = @(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Test-Instance.ps1" -Mode $mode 2>&1 | ForEach-Object { "$_" })
+        $options = @()
+        if ($mode -eq 'Fixture' -and $CheckClients) { $options += '-CheckClients' }
+        $output = @(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\Test-Instance.ps1" -Mode $mode @options 2>&1 | ForEach-Object { "$_" })
         $ErrorActionPreference = 'Stop'
         $output | Add-Content $details -Encoding UTF8
+        if ($mode -eq 'Fixture') {
+            $output | Where-Object { $_ -match '^(Client |Snapshot PASS|AiSession PASS)' } | Add-Content $report -Encoding UTF8
+        }
         if ($LASTEXITCODE -or "PASS $mode" -notin $output) { throw "测试未通过，详见 $details" }
         $summary = "通过    $($names[$mode])    $($output[0])"
         $summary
@@ -50,6 +55,10 @@ if ((Get-FileHash -LiteralPath "$dev\fixture.it").Hash -ne $before) {
     '失败    测试工程内容发生变化' | Add-Content $report -Encoding UTF8
     throw '测试工程内容发生变化'
 }
+$mainCheck = & "$PSScriptRoot\Test-Main.ps1"
+$mainCheck
+$mainCheck | Add-Content $report -Encoding UTF8
+$mainCheck | Add-Content $details -Encoding UTF8
 $exitCheck = & "$PSScriptRoot\Test-Exit.ps1"
 $exitCheck
 $exitCheck | Add-Content $report -Encoding UTF8

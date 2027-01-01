@@ -1,5 +1,5 @@
 ﻿# 1G-6.1 AI 会话代理专项验证。只读取当前开发副本，不执行写入。
-param([Parameter(Mandatory=$true)][string]$Session,[Parameter(Mandatory=$true)][int]$ProcessId)
+param([Parameter(Mandatory=$true)][string]$Session,[Parameter(Mandatory=$true)][int]$ProcessId,[object]$Snapshot)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
@@ -37,6 +37,8 @@ try {
         $null -eq $context.context.views.message -or $null -eq $context.context.views.orders) {
         throw '只读工程上下文不完整'
     }
+    if ($Snapshot -and ($Snapshot.pid -ne $beat.targetPid -or $Snapshot.documentId -ne $context.context.documentId -or
+        $Snapshot.revision -ne $context.context.revision)) { throw '会话上下文与 MCP 快照身份或修订号不一致' }
     $bad = Invoke-Session session.heartbeat @{sessionId=('0' * 32)}
     if ($bad.ok -or $bad.error.code -ne -32003) { throw '错误会话身份未被拒绝' }
     $status = Invoke-Session session.status

@@ -1,6 +1,7 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$Client,
-    [Parameter(Mandatory=$true)][int]$ProcessId
+    [Parameter(Mandatory=$true)][int]$ProcessId,
+    [string]$Session
 )
 $ErrorActionPreference = 'Stop'
 function Invoke-Mcp([object[]]$Messages) {
@@ -44,6 +45,9 @@ if ([Text.Encoding]::UTF8.GetByteCount(($result | ConvertTo-Json -Depth 30 -Comp
     throw '快照超过声明的字节预算'
 }
 "Snapshot PASS PID $ProcessId sections=$($required.Count) document=$($result.documentId) revision=$($result.revision)"
+if ($Session) {
+    & "$PSScriptRoot\Test-AiSession.ps1" -Session $Session -ProcessId $ProcessId -Snapshot $result
+}
 $requestObject = $request | ConvertFrom-Json
 $requestObject.id = 4
 Add-Member -InputObject $requestObject.params.arguments -MemberType NoteProperty -Name sections -Value @('overview','instruments','plugins')

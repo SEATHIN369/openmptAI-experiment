@@ -1,4 +1,4 @@
-﻿param([ValidateSet('Fixture','Grid','Empty','Disabled','Safe','NoDebug','Multi','Edit','Preview','Write')][string]$Mode = 'Fixture')
+﻿param([ValidateSet('Fixture','Grid','Empty','Disabled','Safe','NoDebug','Multi','Edit','Preview','Write')][string]$Mode = 'Fixture',[switch]$CheckClients)
 $ErrorActionPreference = 'Stop'
 $dev = (& "$PSScriptRoot\Resolve-Dev.ps1")
 $run = "$dev\run"
@@ -199,16 +199,26 @@ try {
         if ($Mode -eq 'Fixture') {
             & $client run $p.Id $cases overrun
             if ($LASTEXITCODE) { throw '重放越界请求失败' }
-            if (Get-Command codex -ErrorAction SilentlyContinue) {
-                & "$PSScriptRoot\Start-RopCodex.ps1" -ProcessId $p.Id -Check
-            }
-            if (Get-Command qodercli -ErrorAction SilentlyContinue) {
-                & "$PSScriptRoot\Start-RopQoder.ps1" -ProcessId $p.Id -Check
-            }
             [RopTestWindows]::Patterns($p.Id)
             Start-Sleep -Milliseconds 350
             & "$PSScriptRoot\Test-Mcp.ps1" -Client $client -ProcessId $p.Id -Trace "$run\Mod\rop\rop-trace.jsonl"
-			& "$PSScriptRoot\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id
+            & "$PSScriptRoot\Test-Snapshot.ps1" -Client $client -ProcessId $p.Id -Session "$dev\RopSession.exe"
+            $clientFailed = $false
+            foreach ($adapter in 'Codex','Qoder') {
+                $command = if ($adapter -eq 'Codex') { 'codex' } else { 'qodercli' }
+                if (!$CheckClients -or !(Get-Command $command -ErrorAction SilentlyContinue)) {
+                    "Client $adapter SKIP"
+                    continue
+                }
+                try {
+                    & "$PSScriptRoot\Start-Rop$adapter.ps1" -ProcessId $p.Id -Check
+                    "Client $adapter PASS"
+                } catch {
+                    "Client $adapter FAIL $_"
+                    $clientFailed = $true
+                }
+            }
+            if ($clientFailed) { throw '可选客户端检查失败' }
         }
     } elseif ($Mode -eq 'Preview') {
         $Client="$dev\RopClient.exe"
